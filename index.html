@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Folding Keep</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="title-row">
+      <h1><button id="cycle-theme" type="button" aria-label="Folding Keep, 다음 테마로 변경" title="다음 테마로 변경">Folding Keep</button></h1>
+      <button id="settings" type="button" aria-label="환경설정" title="환경설정">⚙</button>
+    </div>
+    <div class="auth-actions">
+      <button id="login" type="button" class="primary" hidden>Google 로그인</button>
+      <span id="sync-indicator" role="status" aria-label="동기화 중" title="동기화 중" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 4a8 8 0 0 1 7.4 5H22l-3.5 4L15 9h2.2A5.7 5.7 0 0 0 6.5 7.5L4.8 5.8A8 8 0 0 1 12 4Zm-7.4 11H2l3.5-4L9 15H6.8a5.7 5.7 0 0 0 10.7 1.5l1.7 1.7A8 8 0 0 1 4.6 15Z"/>
+        </svg>
+      </span>
+      <button id="logout" type="button" class="primary" hidden>로그아웃</button>
+    </div>
+    <button id="clear-search" type="button" aria-label="취소" title="취소">취소</button>
+    <input id="search" type="search" placeholder="검색" aria-label="노트 검색">
+    <div class="account">
+      <span id="status" role="status"></span>
+    </div>
+  </header>
+
+  <main>
+    <div id="scroll-content">
+      <div class="category-bar">
+        <nav id="category-tabs" aria-label="메모 분류"></nav>
+        <button id="manage-categories" type="button" aria-label="탭 관리" title="탭 관리">⚙</button>
+      </div>
+      <nav id="view-tabs">
+        <button type="button" data-view="notes">노트</button>
+        <button type="button" data-view="archive">보관</button>
+        <button type="button" data-view="trash">휴지통</button>
+        <input id="import-file" type="file" accept=".json,.md,.markdown,application/json,text/markdown" hidden>
+        <button type="button" id="fold-all" hidden></button>
+      </nav>
+      <button id="empty-trash" type="button" hidden>휴지통 비우기</button>
+      <div id="board"></div>
+    </div>
+  </main>
+  <button id="new" type="button" aria-label="메모 작성" title="메모 작성">+</button>
+
+  <dialog id="category-dialog" aria-labelledby="category-title">
+    <div class="settings-sheet">
+      <header class="settings-header">
+        <h2 id="category-title">탭 관리</h2>
+        <button id="category-close" type="button" aria-label="취소">×</button>
+      </header>
+      <p class="category-help">이름과 순서를 변경하고 탭을 추가할 수 있습니다.</p>
+      <div id="category-list"></div>
+      <div class="category-dialog-actions">
+        <button id="category-add" type="button">+ 탭 추가</button>
+        <button id="category-save" class="primary" type="button">저장</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="editor" aria-label="노트 편집">
+    <div class="sheet">
+      <div class="editor-header">
+        <div class="editor-title-group">
+          <span class="editor-heading">메모 편집</span>
+          <span class="editor-drag-handle" draggable="true" aria-label="편집창 이동">::</span>
+          <select id="e-category" aria-label="메모 분류">
+            <option value="personal">개인</option>
+            <option value="work">업무</option>
+            <option value="other">기타</option>
+          </select>
+          <div id="e-color-picker">
+            <button id="e-color-trigger" type="button" aria-label="메모 색상 선택" aria-haspopup="listbox" aria-expanded="false" aria-controls="e-color-options">
+              <span class="color-selector-icon" aria-hidden="true">
+                <span id="e-color-preview" class="color-dot" data-color="default"></span>
+              </span>
+            </button>
+            <div id="e-color-options" role="listbox" aria-label="메모 색상" hidden></div>
+          </div>
+        </div>
+        <button id="e-close" type="button" aria-label="닫기">×</button>
+      </div>
+      <div class="editor-fixed-top">
+        <div class="format-field"><div class="format-mirror" aria-hidden="true"></div><input id="e-title" type="text" placeholder="제목 없음" aria-label="제목"></div>
+      </div>
+      <div class="editor-items-scroll">
+        <ul id="e-items"></ul>
+        <button id="e-add" type="button">+ 줄 추가</button>
+      </div>
+      <div class="editor-fixed-controls">
+        <div class="editor-category-row">
+          <span class="newline-hint">텍스트의 @@는 개행문자로 표현됩니다.</span>
+        </div>
+        <div id="e-text-format" class="text-format-tools" role="group" aria-label="선택한 텍스트 서식">
+          <div class="ink-picker">
+            <button id="e-ink" type="button" aria-label="텍스트 색상 선택" aria-expanded="false"><span class="ink-swatch"></span><span aria-hidden="true">▾</span></button>
+            <div id="e-ink-options" class="ink-options" hidden></div>
+          </div>
+          <button type="button" data-format="bold" aria-label="굵게" title="굵게"><b>B</b></button>
+          <button type="button" data-format="italic" aria-label="기울임" title="기울임"><i>I</i></button>
+          <button type="button" data-format="underline" aria-label="밑줄" title="밑줄"><u>U</u></button>
+          <button type="button" data-size="h1" aria-label="제목 1 크기" title="제목 1">H1</button>
+          <button type="button" data-size="h2" aria-label="제목 2 크기" title="제목 2">H2</button>
+          <button type="button" data-size="normal" aria-label="원래 크기" title="원래 크기">Aa</button>
+        </div>
+        <div class="editor-control-row">
+          <div id="e-indent-controls" aria-label="현재 항목 들여쓰기 조절">
+            <button id="e-outdent" type="button" aria-label="내어쓰기" title="내어쓰기">
+              <svg class="indent-icon" viewBox="0 0 224 224" aria-hidden="true"><rect class="icon-paper" x="3" y="3" width="218" height="218" rx="29"/><rect class="icon-line" x="13" y="25" width="203" height="12" rx="2"/><rect class="icon-line" x="114" y="73" width="102" height="12" rx="2"/><rect class="icon-line" x="114" y="120" width="102" height="12" rx="2"/><rect class="icon-line" x="114" y="167" width="102" height="12" rx="2"/><path class="arrow" d="M88 105H48V86L12 112l36 27v-19h40z"/></svg>
+            </button>
+            <button id="e-indent" type="button" aria-label="들여쓰기" title="들여쓰기">
+              <svg class="indent-icon" viewBox="0 0 224 224" aria-hidden="true"><rect class="icon-paper" x="3" y="3" width="218" height="218" rx="29"/><rect class="icon-line" x="13" y="25" width="203" height="12" rx="2"/><rect class="icon-line" x="114" y="73" width="102" height="12" rx="2"/><rect class="icon-line" x="114" y="120" width="102" height="12" rx="2"/><rect class="icon-line" x="114" y="167" width="102" height="12" rx="2"/><path class="arrow" d="M14 105h40V86l36 26-36 27v-19H14z"/></svg>
+            </button>
+            <span id="e-indent-level" aria-live="polite">0 단계</span>
+            <button id="e-copy-focused" type="button">복사</button>
+          </div>
+          <div class="editor-action-buttons">
+            <button id="e-save" type="button" class="primary">저장</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="transfer-choice" aria-labelledby="transfer-title">
+    <form method="dialog">
+      <h2 id="transfer-title">내보내기</h2>
+      <p><button id="transfer-local" type="button">로컬 내보내기</button></p>
+      <p><button id="transfer-drive" type="button">구글드라이브 내보내기</button></p>
+      <button type="submit">취소</button>
+    </form>
+  </dialog>
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <div class="settings-sheet">
+      <header class="settings-header">
+        <h2 id="settings-title">환경설정</h2>
+        <button id="settings-close" type="button" aria-label="닫기">×</button>
+      </header>
+      <section class="settings-section">
+        <label class="backup-trash">
+          <input id="backup-trash" type="checkbox" checked>
+          로컬 백업에 휴지통 메모 포함
+        </label>
+        <div class="settings-actions">
+          <button id="settings-export-local" type="button">로컬 백업</button>
+          <button id="settings-import-local" type="button">로컬 복원</button>
+        </div>
+      </section>
+      <section class="settings-section" aria-labelledby="theme-title">
+        <h3 id="theme-title">앱 테마</h3>
+        <div id="theme-picker">
+          <div class="theme-control">
+            <span>색상 테마</span>
+            <button id="theme-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="theme-options">
+              <span id="theme-trigger-label">화이트</span><span aria-hidden="true">▾</span>
+            </button>
+          </div>
+          <div id="theme-options" role="listbox" aria-label="색상 테마" hidden>
+            <button type="button" class="theme-option" data-theme-value="white" role="option" aria-selected="false">화이트</button>
+            <button type="button" class="theme-option" data-theme-value="yellow" role="option" aria-selected="false">레몬</button>
+            <button type="button" class="theme-option" data-theme-value="sky" role="option" aria-selected="false">스카이 블루</button>
+            <button type="button" class="theme-option" data-theme-value="mint" role="option" aria-selected="false">민트</button>
+            <button type="button" class="theme-option" data-theme-value="lavender" role="option" aria-selected="false">라벤더</button>
+            <button type="button" class="theme-option" data-theme-value="blush" role="option" aria-selected="false">블러시 핑크</button>
+            <button type="button" class="theme-option" data-theme-value="rose" role="option" aria-selected="false">로즈</button>
+            <button type="button" class="theme-option" data-theme-value="teal" role="option" aria-selected="false">틸</button>
+            <button type="button" class="theme-option" data-theme-value="slateblue" role="option" aria-selected="false">슬레이트 블루</button>
+            <button type="button" class="theme-option" data-theme-value="forest" role="option" aria-selected="false">포레스트 그린</button>
+            <button type="button" class="theme-option" data-theme-value="violet" role="option" aria-selected="false">바이올렛</button>
+            <button type="button" class="theme-option" data-theme-value="navy" role="option" aria-selected="false">네이비</button>
+            <button type="button" class="theme-option" data-theme-value="charcoal" role="option" aria-selected="false">차콜</button>
+            <button type="button" class="theme-option" data-theme-value="black" role="option" aria-selected="false">블랙</button>
+          </div>
+        </div>
+      </section>
+      <section class="settings-section" aria-labelledby="backup-limit-title">
+        <h3 id="backup-limit-title">Google Drive 백업 파일 보관</h3>
+        <label class="backup-limit-control" for="backup-limit">
+          <span>최대 백업 파일 개수</span>
+          <select id="backup-limit">
+            <option value="5" selected>5개</option>
+            <option value="10">10개</option>
+            <option value="20">20개</option>
+            <option value="30">30개</option>
+            <option value="50">50개</option>
+            <option value="100">100개</option>
+          </select>
+        </label>
+        <p class="muted backup-limit-help">Drive 저장 시 선택한 개수만 최신 순으로 유지합니다.</p>
+        <strong>Google Drive 복원</strong>
+        <div class="settings-actions">
+          <span>구글드라이브에 있는 백업목록에서 복원</span>
+          <button id="settings-drive-restore" type="button">복원</button>
+        </div>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="drive-backup-dialog" aria-label="Drive 백업 복원">
+    <div class="settings-sheet">
+      <header class="settings-header"><h2>Drive 백업 복원</h2><button id="backup-close" type="button" aria-label="닫기">×</button></header>
+      <p>복원할 백업을 선택해 주세요.</p>
+      <div id="drive-backup-list"></div>
+    </div>
+  </dialog>
+  <div id="toast" role="alert" hidden></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
